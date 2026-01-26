@@ -63,6 +63,7 @@ if FRONTEND_URL and FRONTEND_URL not in allowed_origins:
     allowed_origins.append(FRONTEND_URL)
 
 # Function to check if origin is allowed (supports Vercel preview URLs)
+# Flask-CORS expects this to return True/False
 def is_allowed_origin(origin):
     if not origin:
         return False
@@ -80,10 +81,12 @@ def is_allowed_origin(origin):
 
 CORS(
     app,
-    resources={r"/api/*": {"origins": is_allowed_origin}},
+    origin=is_allowed_origin,  # Use origin parameter for dynamic checking
+    resources={r"/api/*": {
+        "allow_headers": ["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
+        "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    }},
     supports_credentials=True,
-    allow_headers=["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
-    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 )
 
 Base.metadata.create_all(bind=engine)
