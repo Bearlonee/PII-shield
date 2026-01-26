@@ -71,6 +71,7 @@ allowed_origins.extend([
 
 # For FYP demo: Allow all origins (you can restrict this later for production)
 # This ensures all Vercel preview URLs work
+# Note: When supports_credentials=True, we can't use "*", so we disable it for demo
 CORS(
     app,
     resources={r"/api/*": {
@@ -78,7 +79,7 @@ CORS(
         "allow_headers": ["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
         "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     }},
-    supports_credentials=True,
+    supports_credentials=False,  # Disabled to allow "*" for all origins
 )
 
 Base.metadata.create_all(bind=engine)
