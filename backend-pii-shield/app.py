@@ -119,6 +119,11 @@ def get_current_user(db: Session):
 def health():
     return jsonify({"ok": True})
 
+@app.route("/api/healthz", methods=["GET"])
+def healthz():
+    """Health check endpoint for Render (alternative path)"""
+    return jsonify({"ok": True})
+
 @app.route("/api/me", methods=["GET"])
 @jwt_required()
 def me():
