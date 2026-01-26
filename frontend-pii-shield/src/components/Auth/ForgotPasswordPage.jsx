@@ -26,7 +26,20 @@ export default function ForgotPasswordPage() {
         setErr("Email service not configured. Using development mode link below.");
       }
     } catch (e2) {
-      setErr(e2?.response?.data?.error || "Request failed. Please try again.");
+      console.error("Forgot password error:", e2);
+      
+      // Handle timeout errors
+      if (e2?.code === "ECONNABORTED" || e2?.message?.includes("timeout")) {
+        setErr("Request timed out. The server may be starting up (this can take ~30 seconds on free tier). Please try again in a moment.");
+      } 
+      // Handle network errors (backend not reachable)
+      else if (e2?.code === "ERR_NETWORK" || e2?.message?.includes("Network Error")) {
+        setErr("Cannot connect to server. The backend may be starting up. Please wait a moment and try again.");
+      }
+      // Handle other errors
+      else {
+        setErr(e2?.response?.data?.error || "Request failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
