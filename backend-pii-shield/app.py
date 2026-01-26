@@ -62,9 +62,25 @@ allowed_origins = [
 if FRONTEND_URL and FRONTEND_URL not in allowed_origins:
     allowed_origins.append(FRONTEND_URL)
 
+# Function to check if origin is allowed (supports Vercel preview URLs)
+def is_allowed_origin(origin):
+    if not origin:
+        return False
+    # Allow localhost origins
+    if origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
+        return True
+    # Allow any Vercel URL (main domain and preview URLs)
+    if "vercel.app" in origin:
+        return True
+    # Allow the configured FRONTEND_URL
+    if origin == FRONTEND_URL:
+        return True
+    # Check against allowed_origins list
+    return origin in allowed_origins
+
 CORS(
     app,
-    resources={r"/api/*": {"origins": allowed_origins}},
+    resources={r"/api/*": {"origins": is_allowed_origin}},
     supports_credentials=True,
     allow_headers=["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
