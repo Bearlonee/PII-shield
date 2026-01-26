@@ -168,9 +168,12 @@ def forgot_password():
             @copy_current_request_context
             def send_email_async():
                 """Send email in background thread with Flask app context"""
+                import sys
                 try:
                     # Use the app context in the background thread
                     with app.app_context():
+                        print(f"[RESET PASSWORD] [THREAD] Starting email send in background thread...")
+                        sys.stdout.flush()
                         email_sent = send_password_reset_email(
                             recipient_email=email,
                             reset_link=reset_link
@@ -181,10 +184,12 @@ def forgot_password():
                             print(f"[RESET PASSWORD] [ERROR] Email not sent to {email}")
                             print(f"[RESET TOKEN] email={email} token={token}")
                             print(f"[RESET TOKEN] Manual reset link: {reset_link}")
+                        sys.stdout.flush()
                 except Exception as e:
                     print(f"[RESET PASSWORD] [ERROR] Exception in email thread: {str(e)}")
                     import traceback
                     traceback.print_exc()
+                    sys.stdout.flush()
             
             # Start email sending in background thread
             email_thread = threading.Thread(target=send_email_async, daemon=True)

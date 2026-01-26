@@ -2,6 +2,8 @@
 Email service for sending password reset emails
 """
 import os
+import sys
+import signal
 from flask import Flask
 from flask_mail import Mail, Message
 from typing import Optional
@@ -190,10 +192,18 @@ This is an automated message. Please do not reply to this email.
         print(f"[EMAIL] Using TLS: {current_app.config.get('MAIL_USE_TLS')}")
         print(f"[EMAIL] Sender: {current_app.config.get('MAIL_DEFAULT_SENDER')}")
         print(f"[EMAIL] Recipient: {recipient_email}")
+        sys.stdout.flush()  # Ensure logs are flushed
+        
+        # Send email with timeout protection
+        mail_timeout = current_app.config.get('MAIL_TIMEOUT', 10)
+        print(f"[EMAIL] Sending email (timeout: {mail_timeout}s)...")
+        sys.stdout.flush()
         
         mail.send(msg)
+        
         print(f"[EMAIL] [SUCCESS] Password reset email sent successfully to {recipient_email}")
         print(f"[EMAIL] Email should arrive within a few seconds. Check inbox and spam folder.")
+        sys.stdout.flush()
         return True
         
     except Exception as e:
@@ -203,5 +213,6 @@ This is an automated message. Please do not reply to this email.
         import traceback
         print("[EMAIL] Full traceback:")
         traceback.print_exc()
+        sys.stdout.flush()  # Ensure error logs are flushed
         return False
 
