@@ -1,7 +1,7 @@
 import os
 import threading
 from datetime import datetime
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, copy_current_request_context
 from flask_jwt_extended import create_access_token
 from sqlalchemy import func, or_
 from urllib.parse import quote
@@ -162,11 +162,15 @@ def forgot_password():
             print(f"[RESET PASSWORD] Attempting to send email to {email}")
             print(f"[RESET PASSWORD] Reset link: {reset_link[:50]}...")
             
+            # Get the actual Flask app instance (not the proxy)
+            app = current_app._get_current_object()
+            
+            @copy_current_request_context
             def send_email_async():
-                """Send email in background thread"""
+                """Send email in background thread with Flask app context"""
                 try:
-                    # Create new Flask app context for background thread
-                    with current_app.app_context():
+                    # Use the app context in the background thread
+                    with app.app_context():
                         email_sent = send_password_reset_email(
                             recipient_email=email,
                             reset_link=reset_link
@@ -179,6 +183,8 @@ def forgot_password():
                             print(f"[RESET TOKEN] Manual reset link: {reset_link}")
                 except Exception as e:
                     print(f"[RESET PASSWORD] [ERROR] Exception in email thread: {str(e)}")
+                    import traceback
+                    traceback.print_exc()
             
             # Start email sending in background thread
             email_thread = threading.Thread(target=send_email_async, daemon=True)
