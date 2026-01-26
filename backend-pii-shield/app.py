@@ -124,6 +124,68 @@ def healthz():
     """Health check endpoint for Render (alternative path)"""
     return jsonify({"ok": True})
 
+@app.route("/api/create-admin", methods=["POST"])
+def create_admin():
+    """
+    Temporary endpoint to create an admin account.
+    Protected by ADMIN_SECRET environment variable.
+    After creating admin, remove this endpoint or set ADMIN_SECRET to empty.
+    """
+    # Check for admin secret (set this in Render environment variables)
+    admin_secret = os.getenv("ADMIN_SECRET", "CHANGE_THIS_SECRET")
+    provided_secret = request.headers.get("X-Admin-Secret") or request.json.get("secret") if request.is_json else None
+    
+    if admin_secret == "CHANGE_THIS_SECRET" or not provided_secret or provided_secret != admin_secret:
+        return jsonify({"error": "Unauthorized. Admin secret required."}), 401
+    
+    data = request.get_json() or {}
+    email = (data.get("email") or "admin@pii-shield.com").strip().lower()
+    password = (data.get("password") or "admin123").strip()
+    
+    if not email or not password:
+        return jsonify({"error": "Email and password are required"}), 400
+    
+    db = SessionLocal()
+    try:
+        # Check if admin already exists
+        existing = db.query(User).filter(User.email == email).first()
+        if existing:
+            # Update existing user to admin
+            existing.password_hash = hash_password(password)
+            existing.role = "admin"
+            db.commit()
+            db.refresh(existing)
+            return jsonify({
+                "message": "Admin account updated successfully",
+                "email": existing.email,
+                "role": existing.role,
+                "id": existing.id
+            }), 200
+        
+        # Create new admin user
+        admin_user = User(
+            email=email,
+            password_hash=hash_password(password),
+            role="admin"
+        )
+        db.add(admin_user)
+        db.commit()
+        db.refresh(admin_user)
+        
+        return jsonify({
+            "message": "Admin account created successfully",
+            "email": admin_user.email,
+            "role": admin_user.role,
+            "id": admin_user.id,
+            "warning": "⚠️ Change the password after first login!"
+        }), 201
+        
+    except Exception as e:
+        db.rollback()
+        return jsonify({"error": f"Failed to create admin: {str(e)}"}), 500
+    finally:
+        db.close()
+
 @app.route("/api/me", methods=["GET"])
 @jwt_required()
 def me():
