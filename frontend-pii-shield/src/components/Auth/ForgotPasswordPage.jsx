@@ -7,7 +7,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [devLink, setDevLink] = useState("");
+  const [resetLink, setResetLink] = useState("");
 
   const submit = async (e) => {
     e.preventDefault();
@@ -20,10 +20,9 @@ export default function ForgotPasswordPage() {
       const res = await api.post("/auth/forgot-password", { email });
       setMsg(res.data?.message || "If that email exists, a reset link has been sent to your email.");
       
-      // Only show dev link if email service is not configured (development mode)
-      if (res.data?.dev_reset_link && res.data?.error) {
-        setDevLink(res.data.dev_reset_link);
-        setErr("Email service not configured. Using development mode link below.");
+      // Show reset link if provided (for FYP demo - email may fail due to network restrictions)
+      if (res.data?.reset_link) {
+        setResetLink(res.data.reset_link);
       }
     } catch (e2) {
       console.error("Forgot password error:", e2);
@@ -98,22 +97,25 @@ export default function ForgotPasswordPage() {
                 <li>If you don't receive an email, verify the email address is correct</li>
               </ul>
             </div>
-            {devLink && (
+            {resetLink && (
               <div style={devBoxStyle}>
                 <div style={{ fontSize: "12px", color: "#92400e", marginBottom: 6, fontWeight: 600 }}>
-                  ⚠️ Development Mode Only:
+                  🔗 Reset Link (FYP Demo):
                 </div>
                 <div style={{ fontSize: "12px", color: "#78350f", marginBottom: 8 }}>
-                  Email service not configured. Use this link for testing:
+                  Email delivery may fail due to network restrictions. Use this link to reset your password:
                 </div>
                 <a 
-                  href={devLink} 
+                  href={resetLink} 
                   style={devLinkStyle}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {devLink}
+                  {resetLink}
                 </a>
+                <div style={{ fontSize: "11px", color: "#92400e", marginTop: 8, fontStyle: "italic" }}>
+                  Note: This link expires in 15 minutes.
+                </div>
               </div>
             )}
           </div>

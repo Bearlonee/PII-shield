@@ -37,15 +37,21 @@ init_mail(app)
 print("=" * 60)
 print("Backend Starting - Email Configuration Check")
 print("=" * 60)
+resend_api_key = app.config.get('RESEND_API_KEY')
 mail_username = app.config.get('MAIL_USERNAME')
 mail_password = app.config.get('MAIL_PASSWORD')
-print(f"MAIL_USERNAME: {mail_username if mail_username else 'NOT SET'}")
-print(f"MAIL_PASSWORD: {'SET' if mail_password else 'NOT SET'}")
-if mail_username and mail_password:
-    print("[OK] Email service is configured and ready!")
+
+if resend_api_key:
+    print(f"[OK] Resend API configured (recommended for production)")
+    print(f"     From email: {app.config.get('RESEND_FROM_EMAIL', 'noreply@yourdomain.com')}")
+elif mail_username and mail_password:
+    print(f"[OK] SMTP email configured (Gmail/other)")
+    print(f"     MAIL_USERNAME: {mail_username}")
+    print(f"     MAIL_PASSWORD: SET")
 else:
     print("[WARNING] Email service is NOT configured!")
-    print("   Make sure .env file exists with MAIL_USERNAME and MAIL_PASSWORD")
+    print("   Option 1 (Recommended): Set RESEND_API_KEY in environment variables")
+    print("   Option 2: Set MAIL_USERNAME and MAIL_PASSWORD for SMTP")
 print("=" * 60)
 print()
 

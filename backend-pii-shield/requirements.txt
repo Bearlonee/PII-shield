@@ -8,6 +8,7 @@ requests==2.32.3
 beautifulsoup4==4.12.3
 reportlab==4.2.5
 gunicorn==21.2.0
+resend==2.4.0
 # lxml==5.2.2  # Optional - requires C++ build tools. BeautifulSoup works with html.parser
 
 # Optional for BERT NER (ORG/PER/LOC) - requires Rust compiler

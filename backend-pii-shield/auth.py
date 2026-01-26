@@ -157,13 +157,19 @@ def forgot_password():
             print(f"[RESET PASSWORD] Token generated: {token[:30]}...")
             print(f"[RESET PASSWORD] Reset link (URL-encoded email is normal): {reset_link}")
             
-            # Send email with reset link in background (non-blocking)
-            # This prevents Gunicorn timeout issues
+            # For FYP demo: Try to send email, but also return reset link in response
+            # This is because Render free tier may not be able to reach Gmail SMTP
             print(f"[RESET PASSWORD] Attempting to send email to {email}")
             print(f"[RESET PASSWORD] Reset link: {reset_link[:50]}...")
             
             # Get the actual Flask app instance (not the proxy)
             app = current_app._get_current_object()
+            
+            # For FYP demo: Return reset link in response (email may fail due to network restrictions)
+            # In production, you would only return link if email fails
+            resp["reset_link"] = reset_link
+            resp["message"] = "If an account exists, a password reset link has been sent to your email. Please check your inbox (and spam folder)."
+            resp["demo_note"] = "For FYP demo: Reset link is also shown below in case email delivery fails."
             
             @copy_current_request_context
             def send_email_async():
@@ -194,9 +200,6 @@ def forgot_password():
             # Start email sending in background thread
             email_thread = threading.Thread(target=send_email_async, daemon=True)
             email_thread.start()
-            
-            # Return response immediately (don't wait for email)
-            resp["message"] = "If an account exists, a password reset link has been sent to your email. Please check your inbox (and spam folder)."
 
         return jsonify(resp), 200
     except Exception as e:
