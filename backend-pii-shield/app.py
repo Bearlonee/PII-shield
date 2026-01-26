@@ -62,27 +62,19 @@ allowed_origins = [
 if FRONTEND_URL and FRONTEND_URL not in allowed_origins:
     allowed_origins.append(FRONTEND_URL)
 
-# Function to check if origin is allowed (supports Vercel preview URLs)
-# Flask-CORS expects this to return True/False
-def is_allowed_origin(origin):
-    if not origin:
-        return False
-    # Allow localhost origins
-    if origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
-        return True
-    # Allow any Vercel URL (main domain and preview URLs)
-    if "vercel.app" in origin:
-        return True
-    # Allow the configured FRONTEND_URL
-    if origin == FRONTEND_URL:
-        return True
-    # Check against allowed_origins list
-    return origin in allowed_origins
+# Add common Vercel URLs
+# For FYP demo, allow all Vercel origins (including preview URLs)
+allowed_origins.extend([
+    "https://pii-shield-zeta.vercel.app",
+    "https://pii-shield.vercel.app",
+])
 
+# For FYP demo: Allow all origins (you can restrict this later for production)
+# This ensures all Vercel preview URLs work
 CORS(
     app,
-    origin=is_allowed_origin,  # Use origin parameter for dynamic checking
     resources={r"/api/*": {
+        "origins": "*",  # Allow all origins for FYP demo
         "allow_headers": ["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
         "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     }},
