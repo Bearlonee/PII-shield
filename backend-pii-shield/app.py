@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify, Response
+from functools import wraps
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 from sqlalchemy.orm import Session
@@ -133,7 +134,11 @@ def create_admin():
     """
     # Handle CORS preflight
     if request.method == "OPTIONS":
-        return jsonify({}), 200
+        response = jsonify({})
+        response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
+        response.headers.add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Client-Timestamp, X-Admin-Secret")
+        response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")
+        return response, 200
     
     # Check for admin secret (set this in Render environment variables)
     admin_secret = os.getenv("ADMIN_SECRET", "CHANGE_THIS_SECRET")
@@ -159,12 +164,14 @@ def create_admin():
             existing.role = "admin"
             db.commit()
             db.refresh(existing)
-            return jsonify({
+            response = jsonify({
                 "message": "Admin account updated successfully",
                 "email": existing.email,
                 "role": existing.role,
                 "id": existing.id
-            }), 200
+            })
+            response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
+            return response, 200
         
         # Create new admin user
         admin_user = User(
@@ -176,13 +183,15 @@ def create_admin():
         db.commit()
         db.refresh(admin_user)
         
-        return jsonify({
+        response = jsonify({
             "message": "Admin account created successfully",
             "email": admin_user.email,
             "role": admin_user.role,
             "id": admin_user.id,
             "warning": "⚠️ Change the password after first login!"
-        }), 201
+        })
+        response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
+        return response, 201
         
     except Exception as e:
         db.rollback()
