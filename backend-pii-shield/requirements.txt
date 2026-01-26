@@ -1,0 +1,15 @@
+Flask==3.0.3
+flask-cors==4.0.1
+flask-jwt-extended==4.6.0
+flask-mail==0.10.0
+python-dotenv==1.0.0
+SQLAlchemy==2.0.32
+requests==2.32.3
+beautifulsoup4==4.12.3
+reportlab==4.2.5
+gunicorn==21.2.0
+# lxml==5.2.2  # Optional - requires C++ build tools. BeautifulSoup works with html.parser
+
+# Optional for BERT NER (ORG/PER/LOC) - requires Rust compiler
+# transformers==4.43.3
+# torch
