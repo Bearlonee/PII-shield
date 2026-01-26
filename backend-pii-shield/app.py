@@ -144,13 +144,9 @@ def create_admin():
     Protected by ADMIN_SECRET environment variable.
     After creating admin, remove this endpoint or set ADMIN_SECRET to empty.
     """
-    # Handle CORS preflight
+    # Handle CORS preflight (Flask-CORS will handle this automatically)
     if request.method == "OPTIONS":
-        response = jsonify({})
-        response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
-        response.headers.add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Client-Timestamp, X-Admin-Secret")
-        response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")
-        return response, 200
+        return jsonify({}), 200
     
     # Check for admin secret (set this in Render environment variables)
     admin_secret = os.getenv("ADMIN_SECRET", "CHANGE_THIS_SECRET")
@@ -182,7 +178,7 @@ def create_admin():
                 "role": existing.role,
                 "id": existing.id
             })
-            response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
+            # Flask-CORS will handle CORS headers automatically
             return response, 200
         
         # Create new admin user
@@ -202,7 +198,7 @@ def create_admin():
             "id": admin_user.id,
             "warning": "⚠️ Change the password after first login!"
         })
-        response.headers.add("Access-Control-Allow-Origin", FRONTEND_URL if FRONTEND_URL.startswith("http") else "*")
+        # Flask-CORS will handle CORS headers automatically
         return response, 201
         
     except Exception as e:
