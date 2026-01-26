@@ -1,4 +1,5 @@
 import os
+import threading
 from datetime import datetime
 from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import create_access_token
@@ -156,28 +157,35 @@ def forgot_password():
             print(f"[RESET PASSWORD] Token generated: {token[:30]}...")
             print(f"[RESET PASSWORD] Reset link (URL-encoded email is normal): {reset_link}")
             
-            # Send email with reset link (required for security)
+            # Send email with reset link in background (non-blocking)
+            # This prevents Gunicorn timeout issues
             print(f"[RESET PASSWORD] Attempting to send email to {email}")
             print(f"[RESET PASSWORD] Reset link: {reset_link[:50]}...")
             
-            email_sent = send_password_reset_email(
-                recipient_email=email,
-                reset_link=reset_link
-            )
+            def send_email_async():
+                """Send email in background thread"""
+                try:
+                    # Create new Flask app context for background thread
+                    with current_app.app_context():
+                        email_sent = send_password_reset_email(
+                            recipient_email=email,
+                            reset_link=reset_link
+                        )
+                        if email_sent:
+                            print(f"[RESET PASSWORD] [SUCCESS] Email sent successfully to {email}")
+                        else:
+                            print(f"[RESET PASSWORD] [ERROR] Email not sent to {email}")
+                            print(f"[RESET TOKEN] email={email} token={token}")
+                            print(f"[RESET TOKEN] Manual reset link: {reset_link}")
+                except Exception as e:
+                    print(f"[RESET PASSWORD] [ERROR] Exception in email thread: {str(e)}")
             
-            if email_sent:
-                print(f"[RESET PASSWORD] [SUCCESS] Email sent successfully to {email}")
-                resp["message"] = "If an account exists, a password reset link has been sent to your email. Please check your inbox (and spam folder)."
-            else:
-                # Email not configured or failed to send
-                print(f"[RESET PASSWORD] [ERROR] Email not sent to {email}")
-                print(f"[RESET PASSWORD] Check backend console for error details above")
-                print(f"[RESET TOKEN] email={email} token={token}")
-                print(f"[RESET TOKEN] Manual reset link: {reset_link}")
-                # For development only: return link if email fails
-                resp["dev_reset_link"] = reset_link
-                resp["message"] = "Email service not configured or failed to send. Please configure email settings to use password reset. (Development mode: link shown below)"
-                resp["error"] = "Email service not available"
+            # Start email sending in background thread
+            email_thread = threading.Thread(target=send_email_async, daemon=True)
+            email_thread.start()
+            
+            # Return response immediately (don't wait for email)
+            resp["message"] = "If an account exists, a password reset link has been sent to your email. Please check your inbox (and spam folder)."
 
         return jsonify(resp), 200
     except Exception as e:
