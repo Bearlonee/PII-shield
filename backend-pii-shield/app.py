@@ -65,7 +65,7 @@ CORS(
     app,
     resources={r"/api/*": {"origins": allowed_origins}},
     supports_credentials=True,
-    allow_headers=["Content-Type", "Authorization", "X-Client-Timestamp"],
+    allow_headers=["Content-Type", "Authorization", "X-Client-Timestamp", "X-Admin-Secret"],
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 )
 
@@ -124,16 +124,20 @@ def healthz():
     """Health check endpoint for Render (alternative path)"""
     return jsonify({"ok": True})
 
-@app.route("/api/create-admin", methods=["POST"])
+@app.route("/api/create-admin", methods=["POST", "OPTIONS"])
 def create_admin():
     """
     Temporary endpoint to create an admin account.
     Protected by ADMIN_SECRET environment variable.
     After creating admin, remove this endpoint or set ADMIN_SECRET to empty.
     """
+    # Handle CORS preflight
+    if request.method == "OPTIONS":
+        return jsonify({}), 200
+    
     # Check for admin secret (set this in Render environment variables)
     admin_secret = os.getenv("ADMIN_SECRET", "CHANGE_THIS_SECRET")
-    provided_secret = request.headers.get("X-Admin-Secret") or request.json.get("secret") if request.is_json else None
+    provided_secret = request.headers.get("X-Admin-Secret") or (request.json.get("secret") if request.is_json else None)
     
     if admin_secret == "CHANGE_THIS_SECRET" or not provided_secret or provided_secret != admin_secret:
         return jsonify({"error": "Unauthorized. Admin secret required."}), 401
