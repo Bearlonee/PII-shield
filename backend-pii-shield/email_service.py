@@ -19,6 +19,9 @@ def init_mail(app: Flask):
     app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME', '')
     app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD', '')
     app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER', app.config.get('MAIL_USERNAME', ''))
+    # Prevent long hangs on SMTP connect/send (important on free hosting / flaky networks)
+    # Flask-Mail supports MAIL_TIMEOUT (seconds)
+    app.config['MAIL_TIMEOUT'] = int(os.getenv('MAIL_TIMEOUT', '10'))
     
     mail.init_app(app)
 
