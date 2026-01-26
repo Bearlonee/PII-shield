@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setErr("");
     setMsg("");
-    setDevLink("");
+    setResetLink("");
 
     try {
       const res = await api.post("/auth/forgot-password", { email });
