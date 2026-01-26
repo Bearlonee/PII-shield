@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import AppShell from "../Layout/AppShell";
 import { api } from "../../lib/api";
 import "./ResultsPage.css";
-
-const API_BASE_URL = "http://127.0.0.1:5000/api";
 
 export default function ResultsPage() {
   const { logId } = useParams();
@@ -30,7 +27,7 @@ export default function ResultsPage() {
       setLoading(true);
       setErr("");
       try {
-        const res = await axios.get(`${API_BASE_URL}/results/${logId}`, {
+        const res = await api.get(`/results/${logId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setData(res.data);

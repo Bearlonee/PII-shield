@@ -1,9 +1,7 @@
 import React, { useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import AppShell from "../Layout/AppShell";
-
-const API_BASE_URL = "http://127.0.0.1:5000/api";
+import { api } from "../../lib/api";
 
 export default function ScanPage() {
   const navigate = useNavigate();
@@ -29,15 +27,9 @@ export default function ScanPage() {
       }
 
       // POST /api/scan (protected)
-      const res = await axios.post(
-        `${API_BASE_URL}/scan`,
-        { url: url.trim() },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const res = await api.post(
+        '/scan',
+        { url: url.trim() }
       );
 
       // Expected backend response:

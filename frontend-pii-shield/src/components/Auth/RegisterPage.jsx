@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
-
-const API_URL = 'http://127.0.0.1:5000/api/auth'; 
+import { api } from '../../lib/api'; 
 
 function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -17,7 +15,7 @@ function RegisterPage() {
     setError('');
     
     try {
-      await axios.post(`${API_URL}/register`, {
+      await api.post('/auth/register', {
         email: email,
         password: password,
         role: 'user'
