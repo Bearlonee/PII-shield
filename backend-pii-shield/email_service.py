@@ -61,21 +61,11 @@ def send_password_reset_email(
     print(f"[EMAIL] RESEND_API_KEY: {'SET (length: ' + str(len(resend_api_key)) + ')' if resend_api_key else 'NOT SET'}")
     sys.stdout.flush()
     
-    # Try to import Resend dynamically if API key is set
+    # Use Resend API via HTTP if API key is set (no package import needed)
     if resend_api_key and len(resend_api_key) > 0:
-        try:
-            from resend import Resend
-            print(f"[EMAIL] Resend package imported successfully, using Resend API")
-            sys.stdout.flush()
-            return _send_via_resend(recipient_email, reset_link, resend_api_key, current_app)
-        except ImportError as e:
-            print(f"[EMAIL] Resend package import failed: {str(e)}")
-            print(f"[EMAIL] Falling back to SMTP")
-            sys.stdout.flush()
-        except Exception as e:
-            print(f"[EMAIL] Error importing Resend: {str(e)}")
-            print(f"[EMAIL] Falling back to SMTP")
-            sys.stdout.flush()
+        print(f"[EMAIL] Using Resend API (HTTP method)")
+        sys.stdout.flush()
+        return _send_via_resend(recipient_email, reset_link, resend_api_key, current_app)
     
     # Fall back to SMTP
     if not resend_api_key:
@@ -85,24 +75,29 @@ def send_password_reset_email(
 
 
 def _send_via_resend(recipient_email: str, reset_link: str, api_key: str, app) -> bool:
-    """Send email using Resend API (recommended for production)"""
+    """Send email using Resend API via HTTP requests (works without resend package)"""
     try:
-        # Import Resend here (dynamic import)
-        from resend import Resend
-        resend = Resend(api_key)
-        from_email = app.config.get('RESEND_FROM_EMAIL', 'noreply@yourdomain.com')
+        import requests
+        
+        from_email = app.config.get('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
         
         subject = "Password Reset Request - PII Shield"
         
         html_body = _get_html_template(reset_link)
         text_body = _get_text_template(reset_link)
         
-        print(f"[EMAIL] Sending via Resend API...")
+        print(f"[EMAIL] Sending via Resend API (HTTP)...")
         print(f"[EMAIL] From: {from_email}")
         print(f"[EMAIL] To: {recipient_email}")
         sys.stdout.flush()
         
-        params = {
+        # Call Resend API directly via HTTP
+        url = "https://api.resend.com/emails"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
             "from": from_email,
             "to": [recipient_email],
             "subject": subject,
@@ -110,17 +105,26 @@ def _send_via_resend(recipient_email: str, reset_link: str, api_key: str, app) -
             "text": text_body,
         }
         
-        email = resend.emails.send(params)
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
         
-        print(f"[EMAIL] [SUCCESS] Email sent via Resend to {recipient_email}")
-        print(f"[EMAIL] Resend email ID: {email.get('id', 'N/A')}")
-        sys.stdout.flush()
-        return True
+        if response.status_code == 200:
+            result = response.json()
+            email_id = result.get('id', 'N/A')
+            print(f"[EMAIL] [SUCCESS] Email sent via Resend to {recipient_email}")
+            print(f"[EMAIL] Resend email ID: {email_id}")
+            sys.stdout.flush()
+            return True
+        else:
+            print(f"[EMAIL] [FAILED] Resend API returned status {response.status_code}")
+            print(f"[EMAIL] Response: {response.text}")
+            sys.stdout.flush()
+            return False
         
     except Exception as e:
         print(f"[EMAIL] [FAILED] Resend API error: {str(e)}")
+        print(f"[EMAIL] Error type: {type(e).__name__}")
         import traceback
-        traceback.print_exc()
+        print(f"[EMAIL] Full traceback:\n{traceback.format_exc()}")
         sys.stdout.flush()
         return False
 
