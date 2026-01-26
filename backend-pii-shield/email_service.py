@@ -17,8 +17,13 @@ mail = Mail()
 try:
     from resend import Resend
     RESEND_AVAILABLE = True
-except ImportError:
+    print("[EMAIL SERVICE] Resend package imported successfully")
+except ImportError as e:
     RESEND_AVAILABLE = False
+    print(f"[EMAIL SERVICE] Resend package not available: {str(e)}")
+except Exception as e:
+    RESEND_AVAILABLE = False
+    print(f"[EMAIL SERVICE] Error importing Resend: {str(e)}")
 
 
 def init_mail(app: Flask):
@@ -59,11 +64,24 @@ def send_password_reset_email(
     from flask import current_app
     
     # Check for Resend API key first (preferred method)
-    resend_api_key = current_app.config.get('RESEND_API_KEY')
-    if resend_api_key and RESEND_AVAILABLE:
+    resend_api_key = current_app.config.get('RESEND_API_KEY', '').strip()
+    print(f"[EMAIL] Checking email service configuration...")
+    print(f"[EMAIL] RESEND_API_KEY: {'SET (length: ' + str(len(resend_api_key)) + ')' if resend_api_key else 'NOT SET'}")
+    print(f"[EMAIL] RESEND_AVAILABLE: {RESEND_AVAILABLE}")
+    sys.stdout.flush()
+    
+    # Use Resend if API key is set and package is available
+    if resend_api_key and len(resend_api_key) > 0 and RESEND_AVAILABLE:
+        print(f"[EMAIL] Using Resend API for email delivery")
+        sys.stdout.flush()
         return _send_via_resend(recipient_email, reset_link, resend_api_key, current_app)
     
     # Fall back to SMTP
+    if not resend_api_key:
+        print(f"[EMAIL] RESEND_API_KEY not set, falling back to SMTP")
+    elif not RESEND_AVAILABLE:
+        print(f"[EMAIL] Resend package not available, falling back to SMTP")
+    sys.stdout.flush()
     return _send_via_smtp(recipient_email, reset_link, current_app)
 
 

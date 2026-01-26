@@ -31,6 +31,8 @@ app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "super-secret-key-cha
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = False
 
 # Initialize email service (will load from .env file)
+# Import here to ensure Resend availability check happens
+from email_service import RESEND_AVAILABLE
 init_mail(app)
 
 # Print email configuration status on startup
